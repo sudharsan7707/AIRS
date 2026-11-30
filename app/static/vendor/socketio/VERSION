@@ -1,0 +1,19 @@
+Socket.IO browser client — vendored, not fetched from a CDN.
+
+Package:  socket.io-client
+Version:  4.8.1
+Licence:  MIT (see LICENSE in this directory)
+Upstream: https://registry.npmjs.org/socket.io-client/-/socket.io-client-4.8.1.tgz
+File:     package/dist/socket.io.min.js (copied unchanged)
+
+Integrity (npm dist.integrity, SHA-512 of the tarball):
+  sha512-hJVXfu3E28NmzGk8o1sHhN3om52tRvwYeidbj7xKy2eIIse5IoKX3USlS6Tqt3BHAtflLIkCQBkzVrEEfWUyYQ==
+Tarball SHA-1 (npm dist.shasum): 1941eca135a5490b94281d0323fe2a35f6f291cb
+socket.io.min.js SHA-256:
+  b0e735814f8dcfecd6cdb8a7ce95a297a7e1e5f2727a29e6f5901801d52fa0c5
+
+The server side is Flask-SocketIO 5.5.1 with simple-websocket 1.1.0 in
+`threading` mode (docs/11 §2, docs/18 ADR-047). No eventlet or gevent is
+installed. This file is loaded only when AIRS_REALTIME_ENABLED=true and only
+from the application's own static directory, so the Content Security Policy
+`script-src 'self'` covers it.

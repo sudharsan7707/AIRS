@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · AIRS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-card" id="main-content">
+    <div class="auth-card__brand">
+      <span class="brand__mark" aria-hidden="true">A</span>
+      <div>
+        <h1 class="auth-card__title">AIRS</h1>
+        <p class="auth-card__subtitle">AI-Powered Hybrid Incident Response</p>
+      </div>
+    </div>
+
+    <form id="login-form" class="form" novalidate>
+      <div class="field">
+        <label class="field__label" for="username">Username</label>
+        <input class="input" id="username" name="username"
+               autocomplete="username" spellcheck="false" required autofocus>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="password">Password</label>
+        <input class="input" id="password" name="password" type="password"
+               autocomplete="current-password" required>
+      </div>
+
+      <label class="checkbox">
+        <input type="checkbox" id="remember" name="remember">
+        <span>Keep me signed in on this device</span>
+      </label>
+
+      <p class="form__error" id="login-error" role="alert" hidden></p>
+
+      <button class="btn btn--primary btn--block" type="submit" id="login-submit">
+        Sign in
+      </button>
+    </form>
+
+    <p class="auth-card__hint">
+      No account exists until one is created from the command line:
+      <code>flask --app run.py create-admin</code>
+    </p>
+
+    <p class="auth-card__footer">
+      <span class="badge badge--mode" data-mode="{{ app_mode }}">{{ app_mode|upper }}</span>
+      <span>v{{ app_version }}</span>
+    </p>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+</html>

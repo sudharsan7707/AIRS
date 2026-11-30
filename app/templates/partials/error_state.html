@@ -1,0 +1,11 @@
+{# Inline error state (`docs/13` §1): the request id lets a user quote the
+   failure, and the retry control is the only action offered. #}
+{% macro error_state(message, request_id=None) -%}
+  <div class="error-state" role="alert">
+    <p class="error-state__title">{{ message }}</p>
+    {% if request_id %}
+      <p class="error-state__meta">Request ID: <code>{{ request_id }}</code></p>
+    {% endif %}
+    <button type="button" class="btn btn--secondary btn--small js-retry">Retry</button>
+  </div>
+{%- endmacro %}

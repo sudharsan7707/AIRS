@@ -1,0 +1,6 @@
+{% macro empty_state(title, text) -%}
+  <div class="empty-state" role="status">
+    <p class="empty-state__title">{{ title }}</p>
+    <p class="empty-state__text">{{ text }}</p>
+  </div>
+{%- endmacro %}

@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+
+{% block content %}
+<div id="page-config" data-read-only="{{ 'true' if read_only else 'false' }}" hidden></div>
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Configuration</h2>
+    <p class="page-header__subtitle">
+      Detection rule thresholds, the versioned response policy, the emergency kill switch, and
+      retention windows. Every change is validated server-side and written to the audit log.
+    </p>
+  </div>
+</div>
+
+{% if read_only %}
+<div class="banner banner--muted" role="status">
+  Read-only view: editing rules, policies, and settings requires the administrator role.
+</div>
+{% endif %}
+
+<div id="settings-error" hidden></div>
+
+<div class="panel-grid">
+  <section class="panel">
+    <header class="panel__header">
+      <h3 class="panel__title">Runtime configuration</h3>
+    </header>
+    <div class="panel__body">
+      <dl class="detail-grid">
+        <div class="detail">
+          <dt>Mode</dt>
+          <dd>{{ app_mode|upper }}</dd>
+        </div>
+        <div class="detail">
+          <dt>Environment</dt>
+          <dd>{{ deployment_env }}</dd>
+        </div>
+        <div class="detail">
+          <dt>Response mode</dt>
+          <dd>{{ 'Dry run' if dry_run else 'Real actions enabled' }}</dd>
+        </div>
+        <div class="detail">
+          <dt>Real execution</dt>
+          <dd>
+            <span id="real-execution-status">{{ 'Enabled' if real_execution_ready else 'Disabled' }}</span>
+            <span class="field__hint">
+              Enabled only when the environment flags, the database switch and the kill switch all
+              allow it; the installed adapter is dry-run only regardless.
+            </span>
+          </dd>
+        </div>
+        <div class="detail">
+          <dt>Version</dt>
+          <dd>{{ app_version }}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel__header">
+      <h3 class="panel__title">Change your password</h3>
+      <span class="panel__hint">Signs out every other session</span>
+    </header>
+    <div class="panel__body">
+      <form class="form" id="password-form" autocomplete="off">
+        <label class="field">
+          <span class="field__label">Current password</span>
+          <input class="input" type="password" name="current_password" required autocomplete="current-password">
+        </label>
+        <label class="field">
+          <span class="field__label">New password</span>
+          <input class="input" type="password" name="new_password" required minlength="12"
+                 autocomplete="new-password">
+        </label>
+        <label class="field">
+          <span class="field__label">Confirm new password</span>
+          <input class="input" type="password" name="confirm_password" required minlength="12"
+                 autocomplete="new-password">
+        </label>
+        <div class="field">
+          <button type="submit" class="btn btn--primary btn--small">Change password</button>
+        </div>
+      </form>
+      <p class="panel__hint">
+        Minimum 12 characters. Changing the password invalidates every other signed-in session;
+        this browser receives a fresh session.
+      </p>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Detection rules</h3>
+    <span class="panel__hint">Any effective edit increments the rule version</span>
+  </header>
+  <div class="panel__body">
+    <div id="rules-host" class="panel__hint">Loading detection rules…</div>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Response policy</h3>
+    <span class="panel__hint" id="policy-version"></span>
+  </header>
+  <div class="panel__body">
+    <div id="policy-host" class="panel__hint">Loading the active policy…</div>
+    <div class="form" id="policy-editor" hidden>
+      <label class="field field--wide">
+        <span class="field__label">Rules (JSON)</span>
+        <textarea class="input mono" id="policy-rules" rows="14" spellcheck="false"></textarea>
+      </label>
+      <label class="field field--wide">
+        <span class="field__label">Change note (required, audited)</span>
+        <input class="input" type="text" id="policy-note" maxlength="500"
+               placeholder="Explain why this policy is changing.">
+      </label>
+      <div class="field">
+        <button type="button" class="btn btn--secondary" id="policy-publish">
+          Publish as new version
+        </button>
+      </div>
+      <p class="panel__hint">
+        Publishing archives the current version and creates version N+1. Existing actions keep
+        the policy version they were evaluated against.
+      </p>
+    </div>
+    <div id="policy-history-host"></div>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Safety interlocks and retention</h3>
+    <span class="panel__hint">Database switches cannot enable real execution alone</span>
+  </header>
+  <div class="panel__body">
+    <form class="form" id="safety-form" autocomplete="off">
+      <label class="field field--wide checkbox">
+        <input type="checkbox" id="setting-kill-switch">
+        <span>
+          <strong>Emergency kill switch</strong>
+          <span class="field__hint">Blocks proposals, approvals, and queued execution immediately.</span>
+        </span>
+      </label>
+      <label class="field field--wide checkbox">
+        <input type="checkbox" id="setting-real-actions">
+        <span>
+          <strong>Database real-action switch</strong>
+          <span class="field__hint">
+            One half of the interlock. Real execution also requires AIRS_DRY_RUN=false and
+            AIRS_REAL_RESPONSE_ENABLED=true, and no real adapter is installed in this release.
+          </span>
+        </span>
+      </label>
+
+      <div class="field field--wide">
+        <span class="field__label">Retention (days, 0 = never delete)</span>
+        <div class="detail-grid">
+          <label class="field">
+            <span class="field__label">Events</span>
+            <input class="input" type="number" min="0" id="retention-events">
+          </label>
+          <label class="field">
+            <span class="field__label">Detections</span>
+            <input class="input" type="number" min="0" id="retention-detections">
+          </label>
+          <label class="field">
+            <span class="field__label">Incidents</span>
+            <input class="input" type="number" min="0" id="retention-incidents">
+          </label>
+          <label class="field">
+            <span class="field__label">Response actions</span>
+            <input class="input" type="number" min="0" id="retention-response-actions">
+          </label>
+          <label class="field">
+            <span class="field__label">Notifications</span>
+            <input class="input" type="number" min="0" id="retention-notifications">
+          </label>
+          <label class="field">
+            <span class="field__label">Audit logs</span>
+            <input class="input" type="number" min="0" id="retention-audit">
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <button type="submit" class="btn btn--primary">Save safety and retention</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+{% if not read_only %}
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Demo simulator</h3>
+    <span class="panel__hint">Admin only · demo mode only</span>
+  </header>
+  <div class="panel__body">
+    {% if simulator_available %}
+    <p class="panel__text">
+      Each run generates one documented scenario through the normal ingestion path. Every generated
+      event is marked <span class="tag tag--synthetic">SYNTHETIC</span> and can be removed by the
+      demo reset below; a run never creates live data.
+    </p>
+    <form class="form" id="simulator-form" autocomplete="off">
+      <label class="field field--wide">
+        <span class="field__label">Scenario</span>
+        <select class="input" id="sim-scenario">
+          {% for scenario in simulator_scenarios %}
+          <option value="{{ scenario.scenario }}" data-event-count="{{ scenario.event_count }}">
+            {{ scenario.scenario }} — {{ scenario.description }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="detail-grid">
+        <label class="field">
+          <span class="field__label">Events ({{ simulator_min }}–{{ simulator_max }})</span>
+          <input class="input" id="sim-count" type="number" min="{{ simulator_min }}"
+                 max="{{ simulator_max }}"
+                 value="{{ simulator_scenarios[0].event_count if simulator_scenarios else simulator_min }}">
+        </label>
+        <label class="field">
+          <span class="field__label">Seed (the same seed reports duplicates)</span>
+          <input class="input" id="sim-seed" type="number" value="42">
+        </label>
+      </div>
+      <div class="field">
+        <button type="submit" class="btn btn--primary">Run scenario (synthetic)</button>
+      </div>
+      <p class="panel__hint" id="simulator-result" hidden></p>
+    </form>
+    {% else %}
+    <p class="panel__hint">
+      Unavailable: the simulator only runs with <code>AIRS_MODE=demo</code>.
+    </p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Demo reset</h3>
+    <span class="panel__hint">Deletes synthetic rows only</span>
+  </header>
+  <div class="panel__body">
+    {% if simulator_available %}
+    <p class="panel__text">
+      The reset deletes events and incidents marked synthetic, together with their detections and
+      response actions. Live events, users, data sources, audit records and actions attached to real
+      incidents are preserved; an incident linked to live evidence is reported as skipped.
+      Type <code>RESET_DEMO_DATA</code> to confirm.
+    </p>
+    <form class="form" id="demo-reset-form" autocomplete="off">
+      <label class="field field--wide">
+        <span class="field__label">Confirmation</span>
+        <input class="input mono" id="demo-reset-confirm" type="text"
+               placeholder="RESET_DEMO_DATA" autocomplete="off">
+      </label>
+      <div class="field">
+        <button type="submit" class="btn btn--secondary" id="demo-reset-submit" disabled>
+          Reset demo data
+        </button>
+      </div>
+      <p class="panel__hint" id="demo-reset-result" hidden></p>
+    </form>
+    {% else %}
+    <p class="panel__hint">
+      Unavailable: the reset only runs with <code>AIRS_MODE=demo</code>.
+    </p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">User accounts</h3>
+    <span class="panel__hint">Managed from the command line in this release</span>
+  </header>
+  <div class="panel__body">
+    <p class="panel__text">
+      There is no user-management screen (`docs/18` ADR-030). Accounts are created and changed
+      with the CLI, which never accepts a password as an argument:
+    </p>
+    <pre class="code-block"><code>flask --app run.py create-admin
+flask --app run.py create-user --role analyst</code></pre>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}

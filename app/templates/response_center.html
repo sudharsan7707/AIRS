@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Response Center{% endblock %}
+{% block heading %}Response Center{% endblock %}
+
+{% block content %}
+<div id="page-config"
+     data-can-approve="{{ 'true' if has_permission('response.approve') else 'false' }}"
+     data-can-cancel="{{ 'true' if has_permission('response.cancel') else 'false' }}"
+     data-can-propose="{{ 'true' if can_propose else 'false' }}" hidden></div>
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Response actions</h2>
+    <p class="page-header__subtitle">
+      Policy-driven proposals from persisted incidents. Approval is admin-only; every execution
+      runs through the dry-run adapter and states that no system change was made.
+    </p>
+  </div>
+  {% if policy %}
+  <span class="badge badge--mode" data-mode="{{ app_mode }}">
+    POLICY {{ policy.policy_key|upper }} v{{ policy.version }}
+  </span>
+  {% endif %}
+</div>
+
+<div id="response-mode-banner" class="banner banner--{{ 'info' if dry_run else 'warning' }}" role="status">
+  <strong>{{ 'Dry run — no system change.' if dry_run else 'Real response execution is enabled in configuration.' }}</strong>
+  Every action still passes the six-condition interlock, and the installed adapter is dry-run only.
+</div>
+
+<div id="kill-switch-banner" class="banner banner--warning" role="status" hidden>
+  <strong>Kill switch active.</strong> Proposals, approvals, and queued executions are blocked until
+  an administrator turns it off.
+</div>
+
+<div id="response-error" hidden></div>
+
+{% if can_propose %}
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Propose an action</h3>
+    <span class="panel__hint">Allowlisted action types only; no command or path is accepted</span>
+  </header>
+  <div class="panel__body">
+    <form class="form" id="proposal-form" autocomplete="off">
+      <label class="field">
+        <span class="field__label">Incident ID</span>
+        <input class="input" type="number" min="1" name="incident_id" required>
+      </label>
+      <label class="field">
+        <span class="field__label">Action type</span>
+        <select class="input" name="action_type" id="proposal-action-type">
+          {% for action_type in action_types %}
+            <option value="{{ action_type }}">{{ action_type }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field field--wide">
+        <span class="field__label">Parameters (JSON)</span>
+        <textarea class="input mono" name="parameters" rows="4" id="proposal-parameters"
+                  placeholder='{"target_ip": "203.0.113.9", "method": "dry_run", "reason": "Validate containment."}'></textarea>
+      </label>
+      <label class="field field--wide">
+        <span class="field__label">Note (optional, audited)</span>
+        <input class="input" type="text" name="note" maxlength="500">
+      </label>
+      <div class="field">
+        <button type="submit" class="btn btn--primary">Evaluate policy and propose</button>
+      </div>
+    </form>
+    <p class="panel__hint" id="proposal-hint"></p>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Action queue</h3>
+    <div class="panel__actions">
+      <button type="button" class="btn btn--secondary btn--small" id="refresh-responses">Refresh</button>
+    </div>
+  </header>
+
+  <form class="toolbar" id="response-filters" autocomplete="off">
+    <label class="field">
+      <span class="field__label">Status</span>
+      <select class="input" name="status">
+        <option value="">All statuses</option>
+        {% for status in statuses %}
+          <option value="{{ status }}">{{ status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Mode</span>
+      <select class="input" name="mode">
+        <option value="">All modes</option>
+        <option value="dry_run">dry_run</option>
+        <option value="approval">approval</option>
+        <option value="automatic">automatic</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Action type</span>
+      <select class="input" name="action_type">
+        <option value="">All action types</option>
+        {% for action_type in action_types %}
+          <option value="{{ action_type }}">{{ action_type }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn btn--primary btn--small">Apply filters</button>
+  </form>
+
+  <div class="panel__body panel__body--flush">
+    <div class="table-wrap">
+      <table class="table table--clickable">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Incident</th>
+            <th scope="col">Action</th>
+            <th scope="col">Mode</th>
+            <th scope="col">Policy</th>
+            <th scope="col">Status</th>
+            <th scope="col">Requested by</th>
+            <th scope="col">Created</th>
+          </tr>
+        </thead>
+        <tbody id="responses-body">
+          <tr><td colspan="8" class="panel__hint">Loading response actions…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span class="panel__hint" id="responses-summary"></span>
+      <button type="button" class="btn btn--secondary btn--small" id="responses-prev">Previous</button>
+      <button type="button" class="btn btn--secondary btn--small" id="responses-next">Next</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="response-detail" hidden>
+  <header class="panel__header">
+    <h3 class="panel__title" id="response-detail-title">Action detail</h3>
+    <div class="panel__actions">
+      <button type="button" class="btn btn--ghost btn--small" id="response-detail-close">Close</button>
+    </div>
+  </header>
+  <div class="panel__body" id="response-detail-body"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/responses.js') }}"></script>
+{% endblock %}

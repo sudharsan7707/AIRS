@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ self.heading() }}{% endblock %} · AIRS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  {% macro nav_item(endpoint, label) -%}
+    <a class="nav-item{% if request.endpoint == endpoint %} is-active{% endif %}"
+       href="{{ url_for(endpoint) }}"
+       {%- if request.endpoint == endpoint %} aria-current="page"{% endif %}>
+      <span class="nav-item__label">{{ label }}</span>
+    </a>
+  {%- endmacro %}
+
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar__brand">
+        <span class="brand__mark" aria-hidden="true">A</span>
+        <span class="brand__text">
+          AIRS
+          <span class="brand__sub">Incident Response</span>
+        </span>
+      </div>
+
+      <nav class="sidebar__nav">
+        {{ nav_item('pages_dashboard.overview', 'Overview') }}
+        {{ nav_item('pages_events.monitoring', 'Live Monitoring') }}
+        {{ nav_item('pages_incidents.incidents_page', 'Incidents') }}
+        {{ nav_item('pages_responses.response_center', 'Response Center') }}
+        {{ nav_item('pages_dashboard.analytics', 'Analytics') }}
+        {% if has_permission('audit.view') %}
+          {{ nav_item('pages_audit.audit_logs', 'Audit Logs') }}
+        {% endif %}
+        {{ nav_item('pages_sources.sources', 'Data Sources') }}
+        {{ nav_item('pages_settings.settings_page', 'Settings') }}
+      </nav>
+
+      <div class="sidebar__footer">
+        <span class="badge badge--mode" data-mode="{{ app_mode }}">{{ app_mode|upper }}</span>
+        <span class="sidebar__version">v{{ app_version }}</span>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button type="button" class="icon-button" id="sidebar-toggle"
+                aria-label="Toggle navigation" aria-expanded="true" aria-controls="sidebar">
+          <span aria-hidden="true">≡</span>
+        </button>
+
+        <h1 class="topbar__title">{% block heading %}Overview{% endblock %}</h1>
+
+        <div class="topbar__meta">
+          <span class="connection" data-state="{{ 'disconnected' if realtime_enabled else 'polling' }}"
+                id="connection-status" role="status" aria-live="polite"
+                title="{% if realtime_enabled %}Realtime transport is connecting{% else %}Realtime is disabled; updates arrive by polling{% endif %}">
+            <span class="connection__dot" aria-hidden="true"></span>
+            <span class="connection__label">{{ 'Disconnected' if realtime_enabled else 'Polling' }}</span>
+          </span>
+          {% if current_user %}
+          <button type="button" class="btn btn--ghost btn--small" id="connection-refresh"
+                  title="Fetch updates now">Refresh</button>
+          {% endif %}
+
+          {% if current_user %}
+          <div class="notifications" id="notifications">
+            <button type="button" class="icon-button notification-button" id="notification-toggle"
+                    aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel">
+              <span aria-hidden="true">🔔</span>
+              <span class="notification-count" id="notification-count" hidden>0</span>
+            </button>
+            <div class="notification-panel" id="notification-panel" hidden>
+              <header class="notification-panel__header">
+                <strong>Notifications</strong>
+                <button type="button" class="btn btn--ghost btn--small" id="notification-read-all">
+                  Mark all read
+                </button>
+              </header>
+              <ul class="notification-list" id="notification-list">
+                <li class="panel__hint">Loading notifications…</li>
+              </ul>
+            </div>
+          </div>
+          {% endif %}
+
+          <span class="badge badge--mode" data-mode="{{ app_mode }}">
+            {{ app_mode|upper }}
+          </span>
+
+          {% if current_user %}
+          <div class="user-chip">
+            <span class="user-chip__name">{{ current_user.username }}</span>
+            <span class="user-chip__role">{{ current_user.role.value }}</span>
+          </div>
+          <button type="button" class="btn btn--ghost btn--small" id="logout-button">
+            Sign out
+          </button>
+          {% endif %}
+        </div>
+      </header>
+
+      <main id="main-content" class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  {% if current_user %}
+  <div id="realtime-config" data-realtime-enabled="{{ 'true' if realtime_enabled else 'false' }}" hidden></div>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% if current_user %}
+  {% if realtime_enabled %}
+  <script src="{{ url_for('static', filename='vendor/socketio/socket.io.min.js') }}"></script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/realtime_data.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/realtime.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+  {% endif %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "partials/empty_state.html" import empty_state %}
+
+{% block title %}Data Sources{% endblock %}
+{% block heading %}Data Sources{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Telemetry sources</h2>
+    <p class="page-header__subtitle">
+      Collector tokens are shown once, at creation or rotation. Only a hash is stored, so a token
+      cannot be displayed again (`docs/18` ADR-016).
+    </p>
+  </div>
+</div>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Configured sources</h3>
+    <span class="panel__hint" id="sources-count"></span>
+  </header>
+  <div id="sources-error" hidden></div>
+  <div class="panel__body panel__body--flush">
+    <div class="health-summary" id="source-health-summary" hidden></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Type</th>
+            <th scope="col">Mode</th>
+            <th scope="col">Status</th>
+            <th scope="col">Health</th>
+            <th scope="col">Last seen</th>
+            <th scope="col">Events</th>
+            <th scope="col">Token</th>
+            {% if has_permission('sources.manage') %}
+            <th scope="col">Actions</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody id="sources-body">
+          <tr><td colspan="9" class="panel__hint">Loading sources…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{% if has_permission('sources.manage') %}
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Register a source</h3>
+    <span class="panel__hint">The token is returned once, in the dialog after creation.</span>
+  </header>
+  <form class="toolbar" id="source-form" autocomplete="off">
+    <label class="field">
+      <span class="field__label">Name</span>
+      <input class="input" name="name" required maxlength="128" placeholder="lab-collector">
+    </label>
+    <label class="field">
+      <span class="field__label">Source type</span>
+      <select class="input" name="source_type">
+        <option value="simulator">simulator</option>
+        <option value="file_log">file_log</option>
+        <option value="windows_event_log">windows_event_log</option>
+        <option value="network_metadata">network_metadata</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Mode</span>
+      <select class="input" name="mode">
+        <option value="demo">demo</option>
+        <option value="live">live</option>
+      </select>
+    </label>
+    <button type="submit" class="btn btn--primary btn--small">Create source</button>
+  </form>
+  <div class="panel__body">
+    <p class="panel__hint">
+      Collector setup: send <code>POST /api/v1/events/ingest</code> with
+      <code>Authorization: Bearer &lt;token&gt;</code> and a JSON body containing
+      <code>event_type</code> and <code>occurred_at</code>.
+    </p>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Adapter availability</h3>
+  </header>
+  <div class="panel__body panel__body--flush">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Adapter</th>
+            <th scope="col">Status</th>
+            <th scope="col">Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SimulatorEventSource</td>
+            <td><span class="badge badge--status" data-status="active">Available</span></td>
+            <td>Deterministic synthetic scenarios, demo mode only</td>
+          </tr>
+          <tr>
+            <td>FileLogSource</td>
+            <td><span class="badge badge--status" data-status="unavailable">Unavailable</span></td>
+            <td>Deferred beyond a documented import (`docs/01` §8)</td>
+          </tr>
+          <tr>
+            <td>WindowsEventLogSource</td>
+            <td><span class="badge badge--status" data-status="unavailable">Unavailable</span></td>
+            <td>Deferred; requires a permissions review</td>
+          </tr>
+          <tr>
+            <td>NetworkMetadataSource</td>
+            <td><span class="badge badge--status" data-status="unavailable">Unavailable</span></td>
+            <td>Deferred; requires an authorized lab</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="token-modal" hidden role="dialog" aria-modal="true" aria-labelledby="token-title">
+  <div class="modal__panel">
+    <h3 class="panel__title" id="token-title">Copy this token now</h3>
+    <p class="panel__text">
+      This value is shown once and cannot be displayed again. Store it in the collector's
+      configuration, not in this browser.
+    </p>
+    <pre class="code-block mono" id="token-value"></pre>
+    <div class="modal__actions">
+      <button type="button" class="btn btn--secondary btn--small" id="copy-token">Copy token</button>
+      <button type="button" class="btn btn--primary btn--small" id="close-token">I have stored it</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sources.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "partials/empty_state.html" import empty_state %}
+
+{% block title %}Live Monitoring{% endblock %}
+{% block heading %}Live Monitoring{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Normalized security events</h2>
+    <p class="page-header__subtitle">
+      Event time and received time are separate columns. Synthetic rows carry a visible
+      <span class="tag tag--synthetic">SYNTHETIC</span> tag, and only real persisted events are shown.
+    </p>
+  </div>
+</div>
+
+<div class="banner banner--muted">
+  The list refreshes when the shared transport reports an incident change. The connection indicator
+  above shows whether that transport is <strong>Live</strong>, <strong>Polling</strong> or
+  <strong>Disconnected</strong>; <strong>Refresh</strong> reloads the list at any time.
+</div>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Recent events</h3>
+    <div class="panel__actions">
+      <button type="button" class="btn btn--secondary btn--small" id="refresh-events">Refresh</button>
+    </div>
+  </header>
+
+  <form class="toolbar" id="event-filters" autocomplete="off">
+    <label class="field">
+      <span class="field__label">Event type</span>
+      <select class="input" name="event_type">
+        <option value="">All types</option>
+        {% for event_type in event_types %}
+          <option value="{{ event_type }}">{{ event_type }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Source</span>
+      <select class="input" name="source_id">
+        <option value="">All sources</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Data</span>
+      <select class="input" name="is_synthetic">
+        <option value="">All data</option>
+        <option value="true">Synthetic only</option>
+        <option value="false">Live only</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Occurred from</span>
+      <input class="input" type="datetime-local" name="from">
+    </label>
+    <label class="field">
+      <span class="field__label">Occurred to</span>
+      <input class="input" type="datetime-local" name="to">
+    </label>
+    <button type="submit" class="btn btn--primary btn--small">Apply filters</button>
+  </form>
+
+  <div class="panel__body panel__body--flush">
+    <div id="events-error" hidden></div>
+    <div class="table-wrap">
+      <table class="table table--clickable">
+        <thead>
+          <tr>
+            <th scope="col">Event time</th>
+            <th scope="col">Received</th>
+            <th scope="col">Host</th>
+            <th scope="col">Event type</th>
+            <th scope="col">Source</th>
+            <th scope="col">User</th>
+            <th scope="col">Source IP</th>
+            <th scope="col">Destination IP</th>
+          </tr>
+        </thead>
+        <tbody id="events-body">
+          <tr><td colspan="8" class="panel__hint">Loading events…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span class="panel__hint" id="pagination-summary"></span>
+      <button type="button" class="btn btn--secondary btn--small" id="prev-page">Previous</button>
+      <button type="button" class="btn btn--secondary btn--small" id="next-page">Next</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="event-detail-panel" hidden>
+  <header class="panel__header">
+    <h3 class="panel__title" id="detail-title">Event detail</h3>
+    <div class="panel__actions">
+      <button type="button" class="btn btn--ghost btn--small" id="detail-close">Close</button>
+    </div>
+  </header>
+  <div class="panel__body" id="detail-body"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/monitoring.js') }}"></script>
+{% endblock %}

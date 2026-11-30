@@ -1,0 +1,6 @@
+Chart.js 4.6.2
+Source: https://registry.npmjs.org/chart.js/-/chart.js-4.6.2.tgz
+Upstream file: package/dist/chart.umd.min.js (copied unchanged as chart.umd.min.js)
+Upstream licence: package/LICENSE.md (copied unchanged as LICENSE.md), MIT
+SHA-256 (chart.umd.min.js): 3f288f4f26882c26b58931fb586a9b4f30370b5de38d69dc005b0bd05b08e113
+SHA-512 (npm tarball, dist.integrity): sha512-xachB+pPHjp0syJi7llUBA1w3kMYl6NF3o7eVrvjnWCT+IB2zMaF2pX5UYDiwbbfsioFEIRnAjreNOMsGj5TIA==

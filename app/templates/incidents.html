@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Incidents{% endblock %}
+{% block heading %}Incidents{% endblock %}
+
+{% block content %}
+<div id="page-config" data-can-update="{{ 'true' if can_update else 'false' }}" hidden></div>
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Incident queue</h2>
+    <p class="page-header__subtitle">
+      Correlated detections from persisted security events. Severity is shown as text plus
+      colour; confidence is a decimal with its contributing factors, never a probability.
+    </p>
+  </div>
+  <span class="badge badge--mode" data-mode="{{ app_mode }}">{{ app_mode|upper }} MODE</span>
+</div>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">All incidents</h3>
+    <div class="panel__actions">
+      <button type="button" class="btn btn--secondary btn--small" id="refresh-incidents">
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <form class="toolbar" id="incident-filters" autocomplete="off">
+    <label class="field">
+      <span class="field__label">Severity</span>
+      <select class="input" name="severity">
+        <option value="">All severities</option>
+        {% for severity in severities %}
+          <option value="{{ severity }}">{{ severity }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Status</span>
+      <select class="input" name="status">
+        <option value="">All statuses</option>
+        {% for status in statuses %}
+          <option value="{{ status }}">{{ status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Category</span>
+      <select class="input" name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category }}">{{ category }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">Last seen from</span>
+      <input class="input" type="datetime-local" name="from">
+    </label>
+    <label class="field">
+      <span class="field__label">Last seen to</span>
+      <input class="input" type="datetime-local" name="to">
+    </label>
+    <label class="field">
+      <span class="field__label">Search title</span>
+      <input class="input" type="search" name="q" maxlength="200" placeholder="title or summary">
+    </label>
+    <button type="submit" class="btn btn--primary btn--small">Apply filters</button>
+  </form>
+
+  <div class="panel__body panel__body--flush">
+    <div id="incidents-error" hidden></div>
+    <div class="table-wrap">
+      <table class="table table--clickable">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Title</th>
+            <th scope="col">Category</th>
+            <th scope="col">Severity</th>
+            <th scope="col">Status</th>
+            <th scope="col">Confidence</th>
+            <th scope="col">First seen</th>
+            <th scope="col">Last seen</th>
+          </tr>
+        </thead>
+        <tbody id="incidents-body">
+          <tr><td colspan="8" class="panel__hint">Loading incidents…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span class="panel__hint" id="pagination-summary"></span>
+      <button type="button" class="btn btn--secondary btn--small" id="prev-page">Previous</button>
+      <button type="button" class="btn btn--secondary btn--small" id="next-page">Next</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="incident-detail-panel" hidden>
+  <header class="panel__header">
+    <h3 class="panel__title" id="detail-title">Incident detail</h3>
+    <div class="panel__actions">
+      <button type="button" class="btn btn--ghost btn--small" id="detail-close">Close</button>
+    </div>
+  </header>
+  <div class="panel__body" id="detail-body"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/incidents.js') }}"></script>
+{% endblock %}

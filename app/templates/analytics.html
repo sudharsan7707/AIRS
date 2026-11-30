@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics{% endblock %}
+{% block heading %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Reporting</h2>
+    <p class="page-header__subtitle">
+      Every panel is computed from stored records for the selected range and names its bucket and
+      units. Counts only — no rate, average or duration is estimated (`docs/13` §5).
+    </p>
+  </div>
+  <div class="page-header__actions">
+    <label class="field field--inline">
+      <span class="field__label">Range</span>
+      <select class="input" id="analytics-range">
+        <option value="1h">Last hour</option>
+        <option value="24h" selected>Last 24 hours</option>
+        <option value="7d">Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+      </select>
+    </label>
+  </div>
+</div>
+
+<div id="analytics-root">
+  <p class="analytics-status panel__hint" id="analytics-range-note" role="status" aria-live="polite">
+    Loading range data…
+  </p>
+
+  <div class="banner banner--warning" id="chart-unavailable" role="status" hidden>
+    Chart.js could not be loaded from the local static assets, so charts are unavailable.
+    Every value is still listed in the data tables below each panel.
+  </div>
+
+  <div class="analytics-grid">
+    <section class="panel analytics-grid__full" id="panel-trends" aria-labelledby="trends-title">
+      <header class="panel__header">
+        <h3 class="panel__title" id="trends-title">Incident and event trend</h3>
+        <span class="panel__hint" id="trends-hint">—</span>
+      </header>
+      <div class="panel__body" id="trends-body">
+        <div class="chart-frame" id="trends-frame" hidden>
+          <canvas id="trends-canvas" role="img"
+                  aria-label="Line chart of events and incidents per bucket. Values are listed in the data table below."></canvas>
+        </div>
+        <div id="trends-empty" hidden></div>
+        <div id="trends-error" hidden></div>
+        <details class="chart-data" id="trends-data" hidden>
+          <summary>Data table</summary>
+          <div class="table-wrap" id="trends-table"></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-rule-frequency" aria-labelledby="rule-frequency-title">
+      <header class="panel__header">
+        <h3 class="panel__title" id="rule-frequency-title">Detection-rule frequency</h3>
+        <span class="panel__hint" id="rule-frequency-hint">—</span>
+      </header>
+      <div class="panel__body" id="rule-frequency-body">
+        <div class="chart-frame" id="rule-frequency-frame" hidden>
+          <canvas id="rule-frequency-canvas" role="img"
+                  aria-label="Horizontal bar chart of detections per rule and rule version. Values are listed in the data table below."></canvas>
+        </div>
+        <div id="rule-frequency-empty" hidden></div>
+        <div id="rule-frequency-error" hidden></div>
+        <details class="chart-data" id="rule-frequency-data" hidden>
+          <summary>Data table</summary>
+          <div class="table-wrap" id="rule-frequency-table"></div>
+        </details>
+        <p class="chart-note">
+          Grouped by rule and rule version, so a rule edited inside the range may appear twice with
+          its own count. This is detection volume, not a quality ranking.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-false-positives" aria-labelledby="false-positives-title">
+      <header class="panel__header">
+        <h3 class="panel__title" id="false-positives-title">False-positive feedback</h3>
+        <span class="panel__hint" id="false-positives-hint">—</span>
+      </header>
+      <div class="panel__body" id="false-positives-body">
+        <div class="chart-frame" id="false-positives-frame" hidden>
+          <canvas id="false-positives-canvas" role="img"
+                  aria-label="Bar chart of incidents closed as false positive per day. Values are listed in the data table below."></canvas>
+        </div>
+        <div id="false-positives-empty" hidden></div>
+        <div id="false-positives-error" hidden></div>
+        <details class="chart-data" id="false-positives-data" hidden>
+          <summary>Data table</summary>
+          <div class="table-wrap" id="false-positives-table"></div>
+        </details>
+        <p class="chart-note">
+          Counts incidents an analyst closed with the <code>false_positive</code> status. This is
+          analyst feedback, not independently verified ground truth, and closure reasons are not
+          shown.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel analytics-grid__full" id="panel-response-outcomes"
+             aria-labelledby="response-outcomes-title">
+      <header class="panel__header">
+        <h3 class="panel__title" id="response-outcomes-title">Response outcomes</h3>
+        <span class="panel__hint" id="response-outcomes-hint">—</span>
+      </header>
+      <div class="panel__body" id="response-outcomes-body">
+        <div class="chart-frame" id="response-outcomes-frame" hidden>
+          <canvas id="response-outcomes-canvas" role="img"
+                  aria-label="Horizontal bar chart of response actions by status. Values are listed in the data table below."></canvas>
+        </div>
+        <div id="response-outcomes-empty" hidden></div>
+        <div id="response-outcomes-error" hidden></div>
+        <details class="chart-data" id="response-outcomes-data" hidden>
+          <summary>Data table</summary>
+          <div class="table-wrap" id="response-outcomes-table"></div>
+        </details>
+        <p class="chart-note">
+          Includes dry-run outcomes. A simulated action never changed the operating system or the
+          network, and no success rate or duration is calculated.
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analytics_data.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

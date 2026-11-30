@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Logs{% endblock %}
+{% block heading %}Audit Logs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Audit trail</h2>
+    <p class="page-header__subtitle">
+      Append-only: this page has no edit or delete controls, and the API exposes read access
+      only (`docs/18` ADR-025). Sign-ins, incident updates, rule and policy changes, settings
+      changes, approval decisions, and retention sweeps are recorded here.
+    </p>
+  </div>
+</div>
+
+<div id="audit-error" hidden></div>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Recorded actions</h3>
+    <span class="panel__hint" id="audit-summary"></span>
+  </header>
+
+  <form class="toolbar" id="audit-filters" autocomplete="off">
+    <label class="field">
+      <span class="field__label">Action</span>
+      <input class="input" type="text" name="action" maxlength="100" placeholder="incident.updated">
+    </label>
+    <label class="field">
+      <span class="field__label">Entity type</span>
+      <input class="input" type="text" name="entity_type" maxlength="60" placeholder="incident">
+    </label>
+    <label class="field">
+      <span class="field__label">Outcome</span>
+      <select class="input" name="outcome">
+        <option value="">All outcomes</option>
+        <option value="success">success</option>
+        <option value="failure">failure</option>
+        <option value="denied">denied</option>
+      </select>
+    </label>
+    <label class="field">
+      <span class="field__label">From (UTC)</span>
+      <input class="input" type="datetime-local" name="from">
+    </label>
+    <label class="field">
+      <span class="field__label">To (UTC)</span>
+      <input class="input" type="datetime-local" name="to">
+    </label>
+    <button type="submit" class="btn btn--primary btn--small">Apply filters</button>
+  </form>
+
+  <div class="panel__body panel__body--flush">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Timestamp</th>
+            <th scope="col">Actor</th>
+            <th scope="col">Action</th>
+            <th scope="col">Entity</th>
+            <th scope="col">Outcome</th>
+            <th scope="col">Details</th>
+            <th scope="col">Request ID</th>
+          </tr>
+        </thead>
+        <tbody id="audit-body">
+          <tr><td colspan="7" class="panel__hint">Loading the audit trail…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button type="button" class="btn btn--secondary btn--small" id="audit-prev">Previous</button>
+      <button type="button" class="btn btn--secondary btn--small" id="audit-next">Next</button>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/audit.js') }}"></script>
+{% endblock %}

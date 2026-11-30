@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2 class="page-header__title">Security overview</h2>
+    <p class="page-header__subtitle">
+      Every value on this page is a SQL aggregate over persisted records from
+      <code>/api/v1/dashboard/summary</code>. Nothing is fabricated.
+    </p>
+  </div>
+  <div class="page-header__actions">
+    <label class="field field--inline">
+      <span class="field__label">Range</span>
+      <select class="input" id="summary-range">
+        <option value="1h">Last hour</option>
+        <option value="24h" selected>Last 24 hours</option>
+        <option value="7d">Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+      </select>
+    </label>
+    <span class="badge badge--mode" data-mode="{{ app_mode }}">{{ app_mode|upper }} MODE</span>
+  </div>
+</div>
+
+<div id="summary-error" hidden></div>
+
+<div class="kpi-grid" id="kpi-grid" data-endpoint="/api/v1/dashboard/summary">
+  <div class="kpi">
+    <span class="kpi__label">Incidents in range</span>
+    <span class="kpi__value kpi__value--empty" data-kpi="incidents_in_range">Loading…</span>
+    <span class="kpi__hint">Last seen inside the selected range</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi__label">Open incidents</span>
+    <span class="kpi__value kpi__value--empty" data-kpi="open_incidents">Loading…</span>
+    <span class="kpi__hint">Open, investigating, or contained</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi__label">Events ingested</span>
+    <span class="kpi__value kpi__value--empty" data-kpi="events_ingested">Loading…</span>
+    <span class="kpi__hint">All time · does not follow the range</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi__label">Detections in range</span>
+    <span class="kpi__value kpi__value--empty" data-kpi="detections_in_range">Loading…</span>
+    <span class="kpi__hint">Rule matches created in range</span>
+  </div>
+</div>
+
+<div class="banner banner--muted">
+  Response actions run in dry-run mode by default; every simulated result states that no
+  system change was made. Open the <a href="{{ url_for('pages_responses.response_center') }}">Response Center</a>
+  for the queue and approval controls.
+</div>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Response actions by status</h3>
+    <span class="panel__hint">Persisted counts from <code>/api/v1/dashboard/summary</code></span>
+  </header>
+  <div class="panel__body" id="response-actions">
+    <p class="panel__hint">Loading response actions…</p>
+  </div>
+</section>
+
+<div class="panel-grid">
+  <section class="panel">
+    <header class="panel__header">
+      <h3 class="panel__title">Recent incidents</h3>
+      <div class="panel__actions">
+        <a class="btn btn--secondary btn--small" href="{{ url_for('pages_incidents.incidents_page') }}">
+          Open queue
+        </a>
+      </div>
+    </header>
+    <div class="panel__body" id="recent-incidents">
+      <p class="panel__hint">Loading incidents…</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel__header">
+      <h3 class="panel__title">Open incidents by severity</h3>
+    </header>
+    <div class="panel__body" id="severity-breakdown">
+      <p class="panel__hint">Loading severity counts…</p>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel__header">
+    <h3 class="panel__title">Data source health</h3>
+    <span class="panel__hint">Derived state from <code>/api/v1/dashboard/source-health</code></span>
+  </header>
+  <div class="panel__body panel__body--flush" id="source-health">
+    <p class="panel__hint panel__body">Loading sources…</p>
+  </div>
+</section>
+
+<section class="panel" id="session-panel" data-session-endpoint="{{ url_for('auth_api.me') }}">
+  <header class="panel__header">
+    <h3 class="panel__title">Your session</h3>
+    <span class="panel__hint">Live value from <code>/api/v1/auth/me</code></span>
+  </header>
+  <div class="panel__body">
+    <dl class="detail-grid" id="session-details">
+      <div class="detail">
+        <dt>Signed in as</dt>
+        <dd data-field="username">{{ current_user.username if current_user else '—' }}</dd>
+      </div>
+      <div class="detail">
+        <dt>Role</dt>
+        <dd data-field="role">{{ current_user.role.value if current_user else '—' }}</dd>
+      </div>
+      <div class="detail">
+        <dt>Permissions</dt>
+        <dd data-field="permissions">Loading…</dd>
+      </div>
+      <div class="detail">
+        <dt>Last sign-in</dt>
+        <dd data-field="last_login_at">Loading…</dd>
+      </div>
+    </dl>
+    <div id="session-error" hidden></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

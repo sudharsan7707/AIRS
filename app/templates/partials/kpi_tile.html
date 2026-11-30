@@ -1,0 +1,10 @@
+{# KPI tile (`docs/03` §7).
+   A tile without an API value must not show a number: it renders "No data"
+   so the page never implies a measured zero (`docs/03` §5). #}
+{% macro kpi_tile(label, hint=None) -%}
+  <div class="kpi">
+    <span class="kpi__label">{{ label }}</span>
+    <span class="kpi__value kpi__value--empty">No data</span>
+    <span class="kpi__hint">{{ hint or 'Awaiting API data' }}</span>
+  </div>
+{%- endmacro %}

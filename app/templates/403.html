@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/empty_state.html" import empty_state %}
+
+{% block title %}Access denied{% endblock %}
+{% block heading %}Access denied{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="panel__body">
+    {{ empty_state(
+      'Your role cannot open this page',
+      'Access is enforced on the server by the permission matrix in docs/09 §2.1. Ask an administrator if you need this capability.'
+    ) }}
+    <p class="panel__actions">
+      <a class="btn btn--secondary" href="{{ url_for('pages_dashboard.overview') }}">Back to overview</a>
+    </p>
+  </div>
+</section>
+{% endblock %}
